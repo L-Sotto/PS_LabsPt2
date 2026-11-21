@@ -1,0 +1,24 @@
+DataDirectory .
+TestingTorNetwork 1
+AssumeReachable 1
+AddressDisableIPv6 1
+ServerDNSResolvConfFile ../../../conf/shadowresolv.conf
+ServerDNSAllowBrokenConfig 1
+ServerDNSDetectHijacking 0
+NumCPUs 1
+Log info stdout
+LogTimeGranularity 1
+HeartbeatPeriod 1
+SafeLogging 0
+ContactInfo lab6 <lab6 AT localhost>
+DisableDebuggerAttachment 0
+PathBiasUseThreshold 10000
+PathBiasCircThreshold 10000
+DoSCircuitCreationEnabled 0
+DoSConnectionEnabled 0
+DoSRefuseSingleHopClientRendezvous 0
+CircuitPriorityHalflife 30
+LearnCircuitBuildTimeout 0
+DirAuthority da1 orport=9001 no-v2 v3ident=CBFE1C907A5FCD1A37737883CDDCCE0F41F45366 100.0.0.10:80 B892B4AC28FA0D49523A6655F9DED362CDE1A567
+DirAuthority da2 orport=9001 no-v2 v3ident=B3ABB752DCE8930CF04414FB90BB58587132552B 100.0.0.11:80 57D743D73EEE9FB2037E2DF57B8F14E9AE5B8473
+DirAuthority da3 orport=9001 no-v2 v3ident=DC84B393F9CBE8F3D60BDB195E46B5898079751F 100.0.0.12:80 AC7EAE9DB3C639DC211EAE19BA5A3EA353A7C7DB

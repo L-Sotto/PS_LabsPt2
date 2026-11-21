@@ -1,0 +1,6 @@
+AuthoritativeDirectory 1
+V3AuthoritativeDirectory 1
+DirPort 80 IPv4Only
+ExitPolicy reject *:*
+TestingDirAuthVoteGuard *
+TestingDirAuthVoteHSDir *
