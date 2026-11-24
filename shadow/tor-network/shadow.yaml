@@ -91,3 +91,7 @@ hosts:
     - path: curl
       args: -s -x socks5h://127.0.0.1:9050 http://100.0.0.50/
       start_time: 1500
+
+host_option_defaults:
+  pcap_enabled: true
+  pcap_capture_size: 65535
