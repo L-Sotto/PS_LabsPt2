@@ -107,3 +107,6 @@ hosts:
       environment: { OPENBLAS_NUM_THREADS: "1" }
       args: ../../../conf/tgen.torclient.graphml.xml
       start_time: 1500
+host_option_defaults:
+  pcap_enabled: true
+  pcap_capture_size: 65535

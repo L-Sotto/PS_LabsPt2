@@ -1,0 +1,20 @@
+== config: all packets
+events: client 1222, exit 265 -> IPATs: client 1221, exit 264
+Pearson's R (lag 0): 0.0660 (p=0.286, n=264)
+best cross-correlation: R = 0.2047 at lag -72 (p=0.0044, n=192, 161 lags tried)
+== config: DATA_ONLY=1
+events: client 740, exit 40 -> IPATs: client 739, exit 39
+Pearson's R (lag 0): -0.0719 (p=0.664, n=39)
+best cross-correlation: R = 0.5620 at lag -25 (p=0.0365, n=14, 115 lags tried)
+== config: DATA_ONLY=1 WINDOW=1
+events: client 550, exit 40 -> IPATs: client 549, exit 39
+Pearson's R (lag 0): 0.0632 (p=0.702, n=39)
+best cross-correlation: R = 0.7693 at lag -32 (p=0.0432, n=7, 115 lags tried)
+== config: DATA_ONLY=1 WINDOW=1 BURST=0.1
+events: client 54, exit 26 -> IPATs: client 53, exit 25
+Pearson's R (lag 0): -0.0788 (p=0.708, n=25)
+best cross-correlation: R = 0.9333 at lag 46 (p=0.00213, n=7, 69 lags tried)
+== MIN_PAIRS=20, DATA_ONLY WINDOW BURST=0.1
+events: client 54, exit 26 -> IPATs: client 53, exit 25
+Pearson's R (lag 0): -0.0788 (p=0.708, n=25)
+best cross-correlation: R = 0.5667 at lag 9 (p=0.00314, n=25, 39 lags tried)
