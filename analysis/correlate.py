@@ -65,7 +65,8 @@ if __name__ == "__main__":
     c_times = merge_bursts(c_times, BURST)
     e_times = merge_bursts(e_times, BURST)
 
-    client, exit_ = ipats(c_times), ipats(e_times)
+    client = ipats(c_times)
+    exit_ = ipats(e_times)
     print(f"events: client {len(c_times)}, exit {len(e_times)} -> IPATs: client {len(client)}, exit {len(exit_)}")
     r0 = pearson(client, exit_)
     print("Pearson's R (lag 0): " + (f"{r0[0]:.4f} (p={r0[1]:.3g}, n={r0[2]})" if r0 else "not enough data"))

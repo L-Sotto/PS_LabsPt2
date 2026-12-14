@@ -30,6 +30,10 @@ hosts:
       args: -m http.server 80
       start_time: 1
       expected_final_state: running
+    - path: python3
+      args: -m http.server 8080
+      start_time: 1
+      expected_final_state: running
   da1:
     network_node_id: 0
     ip_addr: 100.0.0.10
@@ -86,12 +90,24 @@ hosts:
       start_time: 900
       expected_final_state: running
     - path: curl
-      args: -s -x socks5h://127.0.0.1:9050 http://100.0.0.50/
+      args: -x socks5h://127.0.0.1:9050 http://100.0.0.50/large.bin
       start_time: 1200
     - path: curl
-      args: -s -x socks5h://127.0.0.1:9050 http://100.0.0.50/
+      args: -x socks5h://127.0.0.1:9050 http://100.0.0.50/large.bin
       start_time: 1500
-
+  client2:
+    network_node_id: 0
+    processes:
+    - path: tor
+      args: --Nickname client2 --defaults-torrc torrc-defaults -f torrc
+      start_time: 60
+      expected_final_state: running
+    - path: curl
+      args: -x socks5h://127.0.0.1:9050 http://100.0.0.50:8080/large.bin
+      start_time: 1200
+    - path: curl
+      args: -x socks5h://127.0.0.1:9050 http://100.0.0.50:8080/large.bin
+      start_time: 1500
 host_option_defaults:
   pcap_enabled: true
   pcap_capture_size: 65535
