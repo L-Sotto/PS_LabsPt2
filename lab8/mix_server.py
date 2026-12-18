@@ -68,9 +68,11 @@ class ThresholdMix:
                       after a flush and ask for messages)
     """
 
-    def __init__(self, threshold: int, verbose: bool = False):
+    def __init__(self, threshold: int, verbose: bool = False,  dummy_count: int = 2):
         self.threshold = threshold
         self.verbose = verbose
+        #dummy_count: int = 2
+        self.dummy_count= dummy_count
 
         self.pool: list[dict] = []
         self.pool_lock = threading.Lock()
@@ -130,6 +132,18 @@ class ThresholdMix:
         Called with pool_lock already held.
         """
         batch = list(self.pool)
+
+        for _ in range(self.dummy_count):
+            sender = random.choice(["alice", "bob", "carol", "dave", "erin"])
+            recipient = f"_dummy_{uuid.uuid4().hex[:8]}"
+            dummy = {
+                "from": sender,
+                "to": recipient,
+                "body": uuid.uuid4().hex,
+                "id": str(uuid.uuid4())[:8],
+            }
+            batch.append(dummy)
+
         random.shuffle(batch)
         self.pool = []
 
@@ -267,9 +281,11 @@ def main() -> None:
                         help="Number of messages that trigger a batch flush")
     parser.add_argument("--verbose",   action="store_true",
                         help="Log pool contents on every change")
+    parser.add_argument("--dummy-count", type=int, default=2,
+                    help="Mix-generated dummy messages per batch")
     args = parser.parse_args()
 
-    mix = ThresholdMix(threshold=args.threshold, verbose=args.verbose)
+    mix = ThresholdMix(threshold=args.threshold, verbose=args.verbose, dummy_count=args.dummy_count)
     serve(args.host, args.port, mix)
 
 
