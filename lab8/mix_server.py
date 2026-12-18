@@ -37,6 +37,7 @@ import socket
 import threading
 import uuid
 from typing import Optional
+import time
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -68,11 +69,12 @@ class ThresholdMix:
                       after a flush and ask for messages)
     """
 
-    def __init__(self, threshold: int, verbose: bool = False,  dummy_count: int = 2):
+    def __init__(self, threshold: int, verbose: bool = False,  dummy_count: int = 2, heartbeat_interval: int = 3,heartbeat_timeout: int = 8, proxy_host: str = "127.0.0.1", proxy_port: int = 9001):
         self.threshold = threshold
         self.verbose = verbose
         #dummy_count: int = 2
         self.dummy_count= dummy_count
+
 
         self.pool: list[dict] = []
         self.pool_lock = threading.Lock()
@@ -84,6 +86,15 @@ class ThresholdMix:
         self.fired_batches: list[list[dict]] = []
         self.batch_index = 0  # monotonically increasing batch counter
 
+        self.heartbeat_interval = heartbeat_interval
+        self.heartbeat_timeout = heartbeat_timeout
+        self.proxy_host = proxy_host
+        self.proxy_port = proxy_port
+        self.heartbeat_lock = threading.Lock()
+        self.heartbeat_pending = {}
+        self.heartbeat_stop = threading.Event()
+        self.isolation_detected = False
+
     # ------------------------------------------------------------------
     # Public API (called from connection handler threads)
     # ------------------------------------------------------------------
@@ -93,6 +104,17 @@ class ThresholdMix:
         Accept one message into the pool.
         Fires the batch if the pool has reached the threshold.
         """
+        
+        body = message.get("body")
+
+        with self.heartbeat_lock:
+            if body in self.heartbeat_pending:
+                sent_time = self.heartbeat_pending.pop(body)
+                delay = time.monotonic() - sent_time
+                #self.isolation_detected = False
+                log.info("Heartbeat -> round-trip time %.2fs", delay)
+        
+        
         msg_id = str(uuid.uuid4())[:8]
         message = {**message, "id": msg_id}  # attach a short ID for tracing
 
@@ -109,6 +131,61 @@ class ThresholdMix:
 
             if pool_size >= self.threshold:
                 self._flush_locked()
+
+
+
+
+    def start_heartbeat(self):
+        thread = threading.Thread(target = self._heartbeat_loop, daemon = True)
+        thread.start()
+        log.info("Heartbeat monitoring(interval= %ds, timeout= %ds)", self.heartbeat_interval, self.heartbeat_timeout)
+
+    def _heartbeat_loop(self):
+        while not self.heartbeat_stop.is_set():
+            token = uuid.uuid4().hex
+
+            with self.heartbeat_lock:
+                self.heartbeat_pending[token] = time.monotonic()
+
+            message = {
+                "type": "send",
+                "from": "bob",
+                "to": f"user_{uuid.uuid4().hex[:8]}",
+                "body": token
+            }
+
+            try:
+                with socket.create_connection((self.proxy_host, self.proxy_port), timeout=3) as sock:
+                    sock.sendall((json.dumps(message) + "\n").encode())
+                    sock.recv(4096)
+
+            except OSError as exc:
+                with self.heartbeat_lock:
+                    if token in self.heartbeat_pending:
+                        del self.heartbeat_pending[token]
+
+                log.warning("Heartbeat send failed: %s", exc)
+
+            now = time.monotonic()
+
+            with self.heartbeat_lock:
+                expired = []
+
+                for token, sent_time in self.heartbeat_pending.items():
+                    if now - sent_time > self.heartbeat_timeout:
+                        expired.append(token)
+
+                for token in expired:
+                    del self.heartbeat_pending[token]
+
+                if expired and not self.isolation_detected:
+                    self.isolation_detected = True
+                    self.dummy_count = max(self.dummy_count, self.threshold - 1)
+
+                    log.error("Alert -> %d heartbeat(s) missing. " "Possible traffic isolation.", len(expired))
+                    log.warning("Defense -> %d mix-generated dummies per batch.",self.dummy_count)
+
+            self.heartbeat_stop.wait(self.heartbeat_interval)
 
     def register_waiter(self, sock: socket.socket, recipient: str) -> None:
         """
@@ -283,9 +360,30 @@ def main() -> None:
                         help="Log pool contents on every change")
     parser.add_argument("--dummy-count", type=int, default=2,
                     help="Mix-generated dummy messages per batch")
+
+    parser.add_argument("--heartbeat", action="store_true",
+                    help="Enable heartbeat monitoring")
+    parser.add_argument("--heartbeat-interval", type=int, default=3,
+                        help="Seconds between heartbeat messages")
+    parser.add_argument("--heartbeat-timeout", type=int, default=8,
+                        help="Seconds before a missing heartbeat triggers an alert")
+    parser.add_argument("--proxy-host", default="127.0.0.1")
+    parser.add_argument("--proxy-port", type=int, default=9001)
     args = parser.parse_args()
 
-    mix = ThresholdMix(threshold=args.threshold, verbose=args.verbose, dummy_count=args.dummy_count)
+    # mix = ThresholdMix(threshold=args.threshold, verbose=args.verbose, dummy_count=args.dummy_count)
+    # serve(args.host, args.port, mix)
+    mix = ThresholdMix(
+        threshold=args.threshold,
+        verbose=args.verbose,
+        dummy_count=args.dummy_count,
+        heartbeat_interval=args.heartbeat_interval,
+        heartbeat_timeout=args.heartbeat_timeout,
+        proxy_host=args.proxy_host,
+        proxy_port=args.proxy_port
+    )
+    if args.heartbeat:
+        mix.start_heartbeat()
     serve(args.host, args.port, mix)
 
 
